@@ -3,6 +3,12 @@ local cfg = cfg
 --	ShowLidar, repeater event to nearest player to show lidar to.
 RegisterServerEvent('prolaser4:SendDisplayData')
 AddEventHandler('prolaser4:SendDisplayData', function(target, data)
+	local src = source
+	target = tonumber(target)
+	if not target or target <= 0 or target == src or type(data) ~= 'table' then return end
+	local srcPed, targetPed = GetPlayerPed(src), GetPlayerPed(target)
+	if srcPed == 0 or targetPed == 0 then return end
+	if #(GetEntityCoords(srcPed) - GetEntityCoords(targetPed)) > 10.0 then return end
 	TriggerClientEvent('prolaser4:ReturnDisplayData', target, data)
 end)
 
@@ -78,20 +84,36 @@ if cfg.logging and MySQL ~= nil then
 	---------------- SETTER / INSERT ----------------
 	--	Shared event handler colate all lidar data from all players for SQL submission.
 	RegisterServerEvent('prolaser4:SendLogData')
+	local function CleanLogEntry(entry, playerName)
+		if type(entry) ~= 'table' then return nil end
+		local speed, range = tonumber(entry.speed), tonumber(entry.range)
+		local targetX, targetY = tonumber(entry.targetX), tonumber(entry.targetY)
+		local street = entry.street
+		if not (speed and range and targetX and targetY) then return nil end
+		if type(street) ~= 'string' or #street > 100 or street:find('[<>"]') then return nil end
+		local timePattern = '^%d+/%d+/%d+ %d+:%d+:%d+$'
+		if type(entry.time) ~= 'string' or not entry.time:match(timePattern) then return nil end
+		local selfTest = entry.selfTestTimestamp
+		if type(selfTest) ~= 'string' or not selfTest:match(timePattern) then selfTest = nil end
+		return {
+			time = entry.time, speed = speed, range = string.format('%03.1f', range),
+			targetX = targetX, targetY = targetY, player = playerName,
+			street = street, selfTestTimestamp = selfTest,
+		}
+	end
+
 	AddEventHandler('prolaser4:SendLogData', function(logData)
+		if type(logData) ~= 'table' then return end
 		local playerName = GetPlayerName(source)
-		if not isInsertActive then
-    		for i, entry in ipairs(logData) do
-    			entry.player = playerName
-    			table.insert(LOGGED_EVENTS, entry)
-    		end
-        else
-			-- since the insertion is active, inserting now may result in lost data, store temporarily.
-            for i, entry in ipairs(logData) do
-    			entry.player = playerName
-    			table.insert(TEMP_LOGGED_EVENTS, entry)
-            end
-	    end
+		-- since the insertion is active, inserting now may result in lost data, store temporarily.
+		local queue = isInsertActive and TEMP_LOGGED_EVENTS or LOGGED_EVENTS
+		for i, entry in ipairs(logData) do
+			if i > 100 then break end
+			local clean = CleanLogEntry(entry, playerName)
+			if clean then
+				table.insert(queue, clean)
+			end
+		end
 	end)
 
 	--	Inserts records to SQL table
