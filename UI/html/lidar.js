@@ -769,6 +769,12 @@ function updateTabletWindow(playerName, databaseRecords){
 	}
 }
 
+function esc(v) {
+	return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+		return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+	});
+}
+
 function processRecords(playerName, databaseRecords){
 	// Iterate through all records dynamically creating table, markers
 	var tBodyRows = []
@@ -784,25 +790,25 @@ function processRecords(playerName, databaseRecords){
 		var speedLimit = speedLimits[primaryStreet];
 		
 		if (speedLimit === undefined ) {
-			speedString = '<td class="speed">' + record.speed + '</td>';
+			speedString = '<td class="speed">' + esc(record.speed) + '</td>';
 			console.log('^3Unable to locate speed limit of', primaryStreet);
 		} else {
 			databaseRecords[i].speedlimit = speedLimit;
 			if (record.speed < speedLimit) {
-				speedString = '<td class="speed">' + record.speed + '</td>'; 
+				speedString = '<td class="speed">' + esc(record.speed) + '</td>'; 
 				markerColor = 'green-dot';
 			} else if (record.speed > speedLimit + 10) {
-				speedString = '<td class="speed" style="color: red">' + record.speed + '</td>';
+				speedString = '<td class="speed" style="color: red">' + esc(record.speed) + '</td>';
 				markerColor = 'red-dot';
 			} else if (record.speed > speedLimit) {
-				speedString = '<td class="speed" style="color: orange">' + record.speed + '</td>';
+				speedString = '<td class="speed" style="color: orange">' + esc(record.speed) + '</td>';
 				markerColor = 'yellow-dot';
 			}
 		}
 
 		
 		// Generate marker info window content
-		record.infoContent = '<div class="marker-label"><b>RID: <a href="#" onclick="retrieveRecordFromMarker(\'' + record.rid + '\')">' + record.rid + '</a></b><br>' + record.speed + velocityUnit + '<br>' + record.player + '</div>';
+		record.infoContent = '<div class="marker-label"><b>RID: <a href="#" onclick="retrieveRecordFromMarker(\'' + Number(record.rid) + '\')">' + Number(record.rid) + '</a></b><br>' + esc(record.speed) + velocityUnit + '<br>' + esc(record.player) + '</div>';
 		
 		// Is own record conditional marker formatting
 		if ( record.player == playerName ) {
@@ -815,13 +821,13 @@ function processRecords(playerName, databaseRecords){
 		// Add records to table
 		tBodyRows.push(
 			'<tr><td class="rid">' +
-				record.rid +
+				Number(record.rid) +
 			'</td>' +
-			'<td class="timestamp">' + record.timestamp + '</td>' +
+			'<td class="timestamp">' + esc(record.timestamp) + '</td>' +
 				speedString +
-			'<td class="range">' + record.range + '</td>' +
-			'<td class="player">' + record.player + '</td>' +
-			'<td class="street" textContent="' + speedLimit + '">' + record.street + '</td>' +
+			'<td class="range">' + esc(record.range) + '</td>' +
+			'<td class="player">' + esc(record.player) + '</td>' +
+			'<td class="street" textContent="' + esc(speedLimit) + '">' + esc(record.street) + '</td>' +
 			'<td class="mapping"><button class="table-btn" id=' + i +' onClick="openInfo(this)"><i class="fa-sharp fa-solid fa-map-location-dot"></i></button></td>' +
 			'<td class="print"><button class="table-btn" id=' + i +' onClick="openPrintView(this)"><i class="fa-sharp fa-solid fa-print"></i></button></td></tr>'
 		);
